@@ -1,0 +1,72 @@
+From f1dfdeccbbee551af5fdf9bccf87299516b73dbb Mon Sep 17 00:00:00 2001
+From: dra2 <dra2@localhost>
+Date: Fri, 25 Dec 2026 15:43:03 -0300
+Subject: [PATCH 40/41] ps2xRuntime: SetupThread passes the boot path in argv
+
+---
+ .../src/lib/Kernel/Syscalls/System.cpp        | 36 +++++++++++++++++++
+ 1 file changed, 36 insertions(+)
+
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp b/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
+index c48adc2..0b36594 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
+@@ -1,5 +1,8 @@
+ #include "Common.h"
+ #include "System.h"
++#include <cstring>
++#include <fstream>
++#include <string>
+ 
+ namespace ps2_syscalls
+ {
+@@ -487,6 +490,37 @@ namespace ps2_syscalls
+         setReturnS32(ctx, 0);
+     }
+ 
++    namespace
++    {
++        std::string bootPath()
++        {
++            const PS2Runtime::IoPaths &paths = PS2Runtime::getIoPaths();
++            std::ifstream config(paths.cdRoot / "SYSTEM.CNF");
++            std::string line;
++            while (std::getline(config, line))
++            {
++                const size_t value = line.find("cdrom0:");
++                if (line.rfind("BOOT2", 0) == 0 && value != std::string::npos)
++                    return line.substr(value, line.find_last_not_of(" \r\n") + 1 - value);
++            }
++            return "cdrom0:\\" + paths.elfPath.filename().string() + ";1";
++        }
++
++        // Layout filled in by the kernel for crt0: argc, argv[16], then the strings.
++        void writeBootArguments(uint8_t *rdram, uint32_t args)
++        {
++            constexpr uint32_t kStrings = 4u + 16u * 4u;
++            constexpr size_t kStringBytes = 256u;
++            uint8_t *block = getMemPtr(rdram, args);
++            if (!block || (args & PS2_RAM_MASK) + kStrings + kStringBytes > PS2_RAM_SIZE)
++                return;
++            const std::string path = bootPath().substr(0, kStringBytes - 1u);
++            const uint32_t header[2] = {1u, args + kStrings};
++            std::memcpy(block, header, sizeof(header));
++            std::memcpy(block + kStrings, path.c_str(), path.size() + 1u);
++        }
++    }
++
+     // 0x3C SetupThread
+     // args: $a0 = gp, $a1 = stack, $a2 = stack_size, $a3 = args, $t0 = root_func
+     void SetupThread(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+@@ -550,6 +584,8 @@ namespace ps2_syscalls
+         }
+ 
+         scheduler.setupCurrentThread(initialStack, stackSize, getRegU32(ctx, 28));
++        if (const uint32_t args = getRegU32(ctx, 7); args != 0u)
++            writeBootArguments(rdram, args);
+         setReturnU32(ctx, sp);
+     }
+ 
+-- 
+2.56.1
+
