@@ -20,8 +20,12 @@ def main():
     errors = []
     checked = 0
     for name, expected in manifest['files'].items():
-        path = Path(os.environ.get('DRA2_ISO', '')) if name == 'iso' else ROOT / name
+        if name == 'iso' and not os.environ.get('DRA2_ISO'):
+            print('check_inputs: ISO não conferida (defina DRA2_ISO)')
+            continue
+        path = Path(os.environ['DRA2_ISO']) if name == 'iso' else ROOT / name
         if not path.is_file():
+            errors.append(f'{name}: ausente')
             continue
         checked += 1
         if sha256(path) != expected['sha256']:

@@ -7,10 +7,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STAMP = ROOT / '.cache/generated.sha256'
 RULES = {
-    'relógio do host': r'steady_clock|system_clock|high_resolution_clock|clock_gettime|gettimeofday|\btime\(',
-    'RNG do host': r'\brand\(|\bsrand\(|std::random_device|mt19937|uniform_(int|real)_distribution',
+    'relógio do host': r'steady_clock|system_clock|high_resolution_clock|clock_gettime|gettimeofday|\b(time|clock|GetTime)\(|rdtsc',
+    'RNG do host': r'\bs?rand(om)?\(|std::random_device|mt19937|uniform_(int|real)_distribution',
     'passo de tempo variável': r'(?i)\bdelta_?time\b|GetFrameTime\(',
-    'exceção por fase': r'(?i)if\s*\([^)]*\b(stage|level)(_?(id|num|index))?\s*==\s*\d',
+    'exceção por fase': (r'(?i)\b(stage|level)(_?(id|num|index))?\s*[=!]=\s*\d|\b\d\w*\s*[=!]=\s*(\w+(\.|->))*'
+                         r'(stage|level)(_?(id|num|index))?\b|switch\s*\([^)]*\b(stage|level)(_?(id|num|index))?\s*\)'),
 }
 DIAGNOSTIC_USES = {
     ('runtime/overrides/dra2_overrides.cpp', 'relógio do host'): 2,
@@ -43,7 +44,9 @@ def main():
             lines = [n for n, line in enumerate(text.splitlines(), 1) if re.search(pattern, line)]
             if len(lines) > DIAGNOSTIC_USES.get((name, rule), 0):
                 errors.append(f'{name}: {rule} nas linhas {lines}')
-    if STAMP.exists() and STAMP.read_text().strip() != generated_digest():
+    if not STAMP.exists():
+        print('check_no_drift: generated/ não conferido (rode com --stamp depois de regenerar)')
+    elif STAMP.read_text().strip() != generated_digest():
         errors.append('generated/ difere da saída registrada do ps2_recomp')
     for error in errors:
         print(error, file=sys.stderr)
