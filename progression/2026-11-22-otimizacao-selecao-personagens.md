@@ -1,6 +1,6 @@
 # Investigação e otimização de FPS na transição e na Seleção de Personagens (Issue #2)
 
-Sessão dedicada a resolver a [issue #2](https://github.com/pedrohenrique505/digimon-rumble-arena-2-recomp/issues/2)
+Sessão dedicada a resolver a issue #2 (removida; o que restou está na [#7](https://github.com/pedrohenrique505/digimon-rumble-arena-2-recomp/issues/7))
 (engasgo na transição `Multiplayer → Seleção de Personagens` e queda para ~30–36 FPS na tela de Seleção de Personagens sob `DRA2_GS_BACKEND=gpu-present`),
 seguindo o fluxo iterativo com **Ghidra MCP**, amostragem de pilhas via **REA/GDB** e commits pequenos validados a cada etapa.
 
