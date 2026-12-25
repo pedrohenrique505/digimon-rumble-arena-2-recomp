@@ -1,8 +1,8 @@
 PYTHON ?= $(if $(wildcard .cache/venv/bin/python),.cache/venv/bin/python,python3)
 
-.PHONY: check inputs drift isa oracle
+.PHONY: check inputs drift isa fpu oracle
 
-check: inputs drift isa
+check: inputs drift isa fpu
 
 inputs:
 	$(PYTHON) tools/audit/check_inputs.py
@@ -12,6 +12,8 @@ drift:
 
 isa:
 	$(PYTHON) tests/isa/run.py
+
+fpu:
 	$(PYTHON) tests/isa/fpu.py
 
 oracle:

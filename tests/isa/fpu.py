@@ -101,8 +101,11 @@ def record(args):
 
 def hardware_vectors():
     pattern = re.compile(r'\{"(\w+)", 0x(\w+)u, 0x(\w+)u, 0x(\w+)u, (\d)\}')
-    return [(op, int(a, 16), int(b, 16), int(r, 16), int(known))
-            for op, a, b, r, known in pattern.findall(HARDWARE.read_text())]
+    vectors = [(op, int(a, 16), int(b, 16), int(r, 16), int(known))
+               for op, a, b, r, known in pattern.findall(HARDWARE.read_text())]
+    if {op for op, *_ in vectors} != set(HARDWARE_OPS):
+        sys.exit(f'fpu: vetores de hardware ausentes ou em outro formato em {HARDWARE}')
+    return vectors
 
 
 def check():
@@ -123,7 +126,7 @@ def check():
         got = struct.unpack_from('<Q', raw, n * 32 + 24)[0]
         if want == got:
             continue
-        if known:
+        if known == 2 or known == 1 and abs(want - got) == 1:
             known_gaps[known] = known_gaps.get(known, 0) + 1
         else:
             failures.setdefault(op, [0, a, b, want, got])[0] += 1
@@ -142,6 +145,8 @@ def main():
     parser.add_argument('--bios', type=Path, default=os.environ.get('DRA2_BIOS'))
     parser.add_argument('--pcsx2', type=Path, default=Path.home() / 'Applications/PCSX2.AppImage')
     args = parser.parse_args()
+    if args.record and not args.bios:
+        parser.error('informe --bios (ou DRA2_BIOS)')
     return record(args) if args.record else check()
 
 

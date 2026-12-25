@@ -142,11 +142,12 @@ def build_harness(out, cases, work=WORK):
         stem = source.stem
         if stem.startswith('isa_'):
             names[int(stem.split('_')[1])] = stem
-    (out / 'harness.cpp').write_text(HARNESS.replace('@TABLE@', ', '.join(names[i] for i in range(len(cases)))))
+    includes = ''.join(f'#include "{source.name}"\n' for source in sources)
+    (out / 'harness.cpp').write_text(includes + HARNESS.replace('@TABLE@', ', '.join(names[i] for i in range(len(cases)))))
     runtime = ROOT / 'external/PS2Recomp/ps2xRuntime'
     command = ['g++', '-std=c++20', '-O1', '-march=x86-64-v3', '-fno-strict-aliasing', '-ffp-contract=off',
                f'-I{runtime / "include"}', f'-I{ROOT / "external/PS2Recomp/ps2xIOP/include"}', f'-I{runtime / "src/lib"}',
-               f'-I{runtime / "src/lib/Kernel"}', f'-I{out}', str(out / 'harness.cpp'), *map(str, sources),
+               f'-I{runtime / "src/lib/Kernel"}', f'-I{out}', str(out / 'harness.cpp'),
                '-o', str(work / 'harness')]
     subprocess.run(command, check=True)
 
@@ -188,7 +189,9 @@ def main():
     for name, (count, a, b, expected, actual) in failures.items():
         print(f'{name}: {count} divergências; a={a:#x} b={b:#x} '
               f'esperado={[hex(v) for v in expected]} obtido={[hex(v) for v in actual]}')
-    print(f'isa: {len(cases)} instruções, {len(inputs)} casos, {len(failures)} instruções divergentes')
+    mnemonics = {name.split()[0] for name, _, _ in cases}
+    print(f'isa: {len(mnemonics)} instruções em {len(cases)} codificações, {len(inputs)} casos, '
+          f'{len(failures)} codificações divergentes')
     return 1 if failures else 0
 
 
