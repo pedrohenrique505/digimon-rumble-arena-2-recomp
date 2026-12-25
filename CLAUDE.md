@@ -8,6 +8,8 @@ Recompilação estática de **Digimon Rumble Arena 2** (PS2 NTSC-U, `SLUS-21067`
 
 Estado atual: o autoload termina e a abertura chega ao título. O patch 0013 corrige a perda de checkpoints recursivos; `lua/menu` agora compila e cria cinco opções, confirmadas na RAM e no vetor C++. O menu inicial foi renderizado e a seta direita mudou a seleção de 1 para 2. Restam defeitos visuais nas transições do carrossel; a entrada em partida não foi testada. Antes de retomar, leia `progression/2026-11-07-checkpoint-recursivo-corrigido.md`. Base: PS2Recomp (ran-j).
 
+@AGENTS.md
+
 ## Regra: pesquisar na internet ao encontrar problemas
 
 **Sempre que surgir um problema, dúvida de hardware ou comportamento inesperado, faça uma busca na internet antes de tentar resolver por conta própria.** O PS2 é um hardware muito documentado. Quase sempre alguém já resolveu o mesmo problema:
