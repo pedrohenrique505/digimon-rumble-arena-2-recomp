@@ -110,7 +110,9 @@ namespace
         if (!first || !data || getRegU32(ctx, 2) == 0u)
             return;
 
-        const auto next = g_buttons.upper_bound(Ps2FastRead32(rdram, kFrameCounter));
+        // No oráculo o aperto feito no quadro N chega ao jogo no N+1.
+        const uint32_t frame = Ps2FastRead32(rdram, kFrameCounter);
+        const auto next = g_buttons.lower_bound(frame);
         const uint16_t pressed = next == g_buttons.begin() ? 0u : std::prev(next)->second;
         data[2] = static_cast<uint8_t>(~pressed);
         data[3] = static_cast<uint8_t>(~pressed >> 8);

@@ -166,8 +166,10 @@ def compare(expected, actual, ram_map, samples):
 
 def show_bytes(oracle, recomp, ram_map, limit=40):
     for section in ram_map['sections']:
-        paths = [Path(f"{p}{section['name']}.bin") for p in (f'{oracle}.0', recomp)]
-        if not all(p.exists() for p in paths):
+        sources = [f'{oracle}.0', f'{oracle}.1']
+        found = [p for p in sources if Path(f"{p}{section['name']}.bin").exists()]
+        paths = [Path(f"{p}{section['name']}.bin") for p in (*found[:1], recomp)]
+        if not found or not all(p.exists() for p in paths):
             continue
         a, b = (p.read_bytes() for p in paths)
         start = int(section['start'], 16)

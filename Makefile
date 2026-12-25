@@ -34,7 +34,7 @@ build: ci
 	cmake --build build --target dra2 -j$(JOBS)
 
 oracle: $(if $(filter ci-full,$(MAKECMDGOALS)),build)
-	$(PYTHON) tools/oracle/lockstep.py --frames $(or $(FRAMES),300) --verify $(or $(VERIFY),1)
+	$(PYTHON) tools/oracle/lockstep.py --frames $(or $(FRAMES),300) --verify $(or $(VERIFY),1) $(if $(PAD),--pad $(PAD))
 
 hooks:
 	git config core.hooksPath tools/hooks
