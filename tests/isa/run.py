@@ -87,49 +87,55 @@ def write_elf(path, words):
     path.write_bytes((header + program).ljust(0x1000, b'\0') + text + names + sections)
 
 
-def recompile(cases):
-    shutil.rmtree(WORK, ignore_errors=True)
-    out = WORK / 'out'
+def recompile(cases, work=WORK):
+    shutil.rmtree(work, ignore_errors=True)
+    out = work / 'out'
     out.mkdir(parents=True)
-    write_elf(WORK / 'isa.elf', [word for _, word, _ in cases])
+    write_elf(work / 'isa.elf', [word for _, word, _ in cases])
     rows = ['Name,Start,End,Size']
     for i in range(len(cases)):
         start = BASE + i * STRIDE
         rows.append(f'isa_{i},0x{start:08X},0x{start + STRIDE:08X},{STRIDE}')
-    (WORK / 'isa.csv').write_text('\n'.join(rows) + '\n')
-    (WORK / 'isa.toml').write_text(
-        f'[general]\ninput = "{WORK / "isa.elf"}"\noutput = "{out}/"\n'
-        f'ghidra_output = "{WORK / "isa.csv"}"\nsingle_file_output = false\n'
+    (work / 'isa.csv').write_text('\n'.join(rows) + '\n')
+    (work / 'isa.toml').write_text(
+        f'[general]\ninput = "{work / "isa.elf"}"\noutput = "{out}/"\n'
+        f'ghidra_output = "{work / "isa.csv"}"\nsingle_file_output = false\n'
         'patch_syscalls = false\npatch_cop0 = true\npatch_cache = true\nstubs = []\nskip = []\n')
     recompiler = ROOT / 'external/PS2Recomp/out/build/ps2xRecomp/ps2_recomp'
-    subprocess.run([recompiler, WORK / 'isa.toml'], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([recompiler, work / 'isa.toml'], check=True, stdout=subprocess.DEVNULL)
     return out
 
 
 HARNESS = '''#include <cstdio>
+#include <cstring>
 #include "ps2_runtime.h"
 #include "ps2_recompiled_functions.h"
 int main() {
     static R5900Context ctx;
     static uint8_t rdram[16];
     void (*const table[])(uint8_t *, R5900Context *, PS2Runtime *) = { @TABLE@ };
-    uint64_t in[3], out[3];
+    uint64_t in[3], out[4];
     while (std::fread(in, sizeof(in), 1, stdin) == 1) {
         ctx = R5900Context{};
         ctx.pc = 0x100000u + static_cast<uint32_t>(in[0]) * 16u;
         ctx.r[4] = _mm_set_epi64x(0, static_cast<long long>(in[1]));
         ctx.r[5] = _mm_set_epi64x(0, static_cast<long long>(in[2]));
+        std::memcpy(&ctx.f[12], &in[1], 4);
+        std::memcpy(&ctx.f[13], &in[2], 4);
         table[in[0]](rdram, &ctx, nullptr);
         out[0] = static_cast<uint64_t>(_mm_cvtsi128_si64(ctx.r[2]));
         out[1] = ctx.lo;
         out[2] = ctx.hi;
+        uint32_t bits;
+        std::memcpy(&bits, &ctx.f[0], 4);
+        out[3] = bits;
         std::fwrite(out, sizeof(out), 1, stdout);
     }
 }
 '''
 
 
-def build_harness(out, cases):
+def build_harness(out, cases, work=WORK):
     sources = sorted(p for p in out.glob('*.cpp') if p.name != 'register_functions.cpp')
     names = {}
     for source in sources:
@@ -141,7 +147,7 @@ def build_harness(out, cases):
     command = ['g++', '-std=c++20', '-O1', '-march=x86-64-v3', '-fno-strict-aliasing', '-ffp-contract=off',
                f'-I{runtime / "include"}', f'-I{ROOT / "external/PS2Recomp/ps2xIOP/include"}', f'-I{runtime / "src/lib"}',
                f'-I{runtime / "src/lib/Kernel"}', f'-I{out}', str(out / 'harness.cpp'), *map(str, sources),
-               '-o', str(WORK / 'harness')]
+               '-o', str(work / 'harness')]
     subprocess.run(command, check=True)
 
 
@@ -172,7 +178,7 @@ def main():
     for n, (i, a, b) in enumerate(inputs):
         name, word, kind = cases[i]
         expected = reference(uc, word, a, b)
-        actual = struct.unpack_from('<3Q', raw, n * 24)
+        actual = struct.unpack_from('<3Q', raw, n * 32)[:3]
         if kind in ('hilo', 'div'):
             expected, actual = expected[1:], actual[1:]
         else:

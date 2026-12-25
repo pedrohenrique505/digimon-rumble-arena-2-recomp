@@ -12,6 +12,7 @@ drift:
 
 isa:
 	$(PYTHON) tests/isa/run.py
+	$(PYTHON) tests/isa/fpu.py
 
 oracle:
 	$(PYTHON) tools/oracle/lockstep.py --frames $(or $(FRAMES),300) --verify $(or $(VERIFY),1)
