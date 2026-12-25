@@ -1,0 +1,69 @@
+From 86e5c2cc21bec51f4adee3c21a36ed9328d5f5d3 Mon Sep 17 00:00:00 2001
+From: dra2 <dra2@localhost>
+Date: Fri, 25 Dec 2026 14:05:06 -0300
+Subject: [PATCH] ps2xRuntime: CVT.W.S truncates and MAX.S/MIN.S compare bit
+ patterns like the R5900
+
+---
+ ps2xRecomp/src/lib/fpu_translator.cpp    |  4 ++--
+ ps2xRuntime/include/ps2_runtime_macros.h | 24 +++++++++++++++++++++++-
+ 2 files changed, 25 insertions(+), 3 deletions(-)
+
+diff --git a/ps2xRecomp/src/lib/fpu_translator.cpp b/ps2xRecomp/src/lib/fpu_translator.cpp
+index 8c19596..87793b5 100644
+--- a/ps2xRecomp/src/lib/fpu_translator.cpp
++++ b/ps2xRecomp/src/lib/fpu_translator.cpp
+@@ -95,9 +95,9 @@ namespace ps2recomp
+             case COP1_S_MSUBA:
+                 return fmt::format("FPU_SET_ACC(ctx, FPU_SUB_S(ctx->f_acc, FPU_MUL_S(ctx->f[{}], ctx->f[{}])));", fs, ft);
+             case COP1_S_MAX:
+-                return fmt::format("ctx->f[{}] = std::max(ctx->f[{}], ctx->f[{}]);", fd, fs, ft);
++                return fmt::format("ctx->f[{}] = FPU_MAX_S(ctx->f[{}], ctx->f[{}]);", fd, fs, ft);
+             case COP1_S_MIN:
+-                return fmt::format("ctx->f[{}] = std::min(ctx->f[{}], ctx->f[{}]);", fd, fs, ft);
++                return fmt::format("ctx->f[{}] = FPU_MIN_S(ctx->f[{}], ctx->f[{}]);", fd, fs, ft);
+             case COP1_S_C_F:
+                 return fmt::format("ctx->fcr31 &= ~0x800000;");
+             case COP1_S_C_UN:
+diff --git a/ps2xRuntime/include/ps2_runtime_macros.h b/ps2xRuntime/include/ps2_runtime_macros.h
+index 0485d50..19c9a62 100644
+--- a/ps2xRuntime/include/ps2_runtime_macros.h
++++ b/ps2xRuntime/include/ps2_runtime_macros.h
+@@ -311,6 +311,26 @@ inline float ps2_frsqrt(float a, float b)
+     return ps2_fall_normal(a, b, r) ? r : ps2_frsqrt_slow(a, b);
+ }
+ 
++inline int32_t ps2_cvt_w(float a)
++{
++    const uint32_t bits = std::bit_cast<uint32_t>(a);
++    if ((bits & PS2_FLOAT_EXP_MASK) <= 0x4E800000u)
++        return static_cast<int32_t>(a);
++    return (bits & PS2_FLOAT_SIGN_MASK) ? INT32_MIN : INT32_MAX;
++}
++
++inline float ps2_fmax(float a, float b)
++{
++    const int32_t x = std::bit_cast<int32_t>(a), y = std::bit_cast<int32_t>(b);
++    return std::bit_cast<float>((x < 0 && y < 0) == (x < y) ? x : y);
++}
++
++inline float ps2_fmin(float a, float b)
++{
++    const int32_t x = std::bit_cast<int32_t>(a), y = std::bit_cast<int32_t>(b);
++    return std::bit_cast<float>((x < 0 && y < 0) == (x < y) ? y : x);
++}
++
+ enum class Ps2VecOp
+ {
+     Add,
+@@ -853,7 +873,9 @@ inline __m128i ps2_u64_to_epi64_pair(uint64_t value)
+ #define FPU_FLOOR_W_S(a) ((int32_t)floorf((float)(a)))
+ #define FPU_CVT_S_W(a) ((float)(int32_t)(a))
+ #define FPU_CVT_S_L(a) ((float)(int64_t)(a))
+-#define FPU_CVT_W_S(a) ((int32_t)nearbyintf((float)(a)))
++#define FPU_CVT_W_S(a) ps2_cvt_w((float)(a))
++#define FPU_MAX_S(a, b) ps2_fmax((float)(a), (float)(b))
++#define FPU_MIN_S(a, b) ps2_fmin((float)(a), (float)(b))
+ #define FPU_CVT_L_S(a) ((int64_t)(float)(a))
+ #define FPU_C_F_S(a, b) (0)
+ #define FPU_C_UN_S(a, b) (isnan((float)(a)) || isnan((float)(b)))
