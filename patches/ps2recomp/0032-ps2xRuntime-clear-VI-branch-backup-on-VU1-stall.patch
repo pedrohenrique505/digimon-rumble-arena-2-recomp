@@ -1,7 +1,8 @@
-diff --git a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp b/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
---- a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
-+++ b/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
-@@ -1649,12 +1989,24 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
+diff --git i/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp w/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+index a77937e..ddb01b0 100644
+--- i/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
++++ w/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+@@ -1989,6 +1989,10 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
          uint64_t readyCycle = calculatePairReadyCycle(decoded);
          while (readyCycle > m_cycle)
          {
@@ -12,18 +13,3 @@ diff --git a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp b/ps2xRuntime/src/lib/vu/ps
              if (readyCycle >= budgetEnd)
              {
                  advanceTo(budgetEnd);
-                 break;
-             }
--            advanceTo(readyCycle);
-+            if (!m_xgkick.active && !hasAnyPending())
-+            {
-+                m_cycle = readyCycle;
-+                m_state.cycles = m_cycle;
-+            }
-+            else
-+            {
-+                advanceTo(readyCycle);
-+            }
-             readyCycle = calculatePairReadyCycle(decoded);
-         }
-         if (m_cycle >= budgetEnd)

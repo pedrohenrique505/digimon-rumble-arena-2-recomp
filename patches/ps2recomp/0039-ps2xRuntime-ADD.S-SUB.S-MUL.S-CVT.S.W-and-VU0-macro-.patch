@@ -1,0 +1,232 @@
+From 2bbdd7f3f06b152f727491930928ef91958e7584 Mon Sep 17 00:00:00 2001
+From: dra2 <dra2@localhost>
+Date: Fri, 25 Dec 2026 15:43:03 -0300
+Subject: [PATCH 39/41] ps2xRuntime: ADD.S/SUB.S/MUL.S, CVT.S.W and VU0 macro
+ arithmetic truncate like the R5900
+
+---
+ ps2xRuntime/include/ps2_runtime_macros.h | 124 +++++++++++++++--------
+ 1 file changed, 82 insertions(+), 42 deletions(-)
+
+diff --git a/ps2xRuntime/include/ps2_runtime_macros.h b/ps2xRuntime/include/ps2_runtime_macros.h
+index 19c9a62..9a5a1c8 100644
+--- a/ps2xRuntime/include/ps2_runtime_macros.h
++++ b/ps2xRuntime/include/ps2_runtime_macros.h
+@@ -198,31 +198,45 @@ inline float ps2_from_double(double d)
+     return static_cast<float>(d);
+ }
+ 
+-PS2_FLOAT_NOINLINE inline float ps2_fadd_slow(float a, float b)
++// ADD.S, SUB.S and MUL.S drop the bits that do not fit in the mantissa.
++inline double ps2_chop(double d)
+ {
+-    // Zero operands and results end up here too; the host result is right for them.
+-    const float r = a + b;
+-    if (!(ps2_fspecial(a) | ps2_fspecial(b) | ps2_fspecial(r)))
+-        return r;
+-    return ps2_from_double(ps2_to_double(a) + ps2_to_double(b));
++    return std::bit_cast<double>(std::bit_cast<uint64_t>(d) & ~0x1FFFFFFFull);
+ }
+ 
+-PS2_FLOAT_NOINLINE inline float ps2_fsub_slow(float a, float b)
++// a + b with the bits below the float mantissa dropped as if the sum were exact.
++inline double ps2_dadd_chop(double a, double b)
+ {
+-    // Zero operands and results end up here too; the host result is right for them.
+-    const float r = a - b;
+-    if (!(ps2_fspecial(a) | ps2_fspecial(b) | ps2_fspecial(r)))
+-        return r;
+-    return ps2_from_double(ps2_to_double(a) - ps2_to_double(b));
++    const double d = a + b;
++    const double bb = d - a;
++    const double err = (a - (d - bb)) + (b - bb);
++    const bool below = err != 0.0 && std::signbit(err) != std::signbit(d);
++    return ps2_chop(std::bit_cast<double>(std::bit_cast<uint64_t>(d) - (below ? 1u : 0u)));
++}
++
++// The EE adder keeps a single guard bit of the operand with the smaller exponent.
++// Same rule as FPU_ADD_SUB in PCSX2 (pcsx2/x86/iFPU.cpp).
++inline float ps2_fguard(float x, int32_t shift)
++{
++    const uint32_t drop = shift <= 0 ? 0u : (shift < 25 ? static_cast<uint32_t>(shift - 1) : 31u);
++    return std::bit_cast<float>(std::bit_cast<uint32_t>(x) & (0xFFFFFFFFu << drop));
++}
++
++// d is 0 or a normal host float, so it is also the PS2 result.
++inline bool ps2_dnormal(double d)
++{
++    const double magnitude = std::fabs(d);
++    return (magnitude >= 0x1p-126 && magnitude < 0x1p128) || magnitude == 0.0;
++}
++
++PS2_FLOAT_NOINLINE inline float ps2_fadd_slow(float a, float b)
++{
++    return ps2_from_double(ps2_chop(ps2_to_double(a) + ps2_to_double(b)));
+ }
+ 
+ PS2_FLOAT_NOINLINE inline float ps2_fmul_slow(float a, float b)
+ {
+-    // Zero operands and results end up here too; the host result is right for them.
+-    const float r = a * b;
+-    if (!(ps2_fspecial(a) | ps2_fspecial(b) | ps2_fspecial(r)))
+-        return r;
+-    return ps2_from_double(ps2_to_double(a) * ps2_to_double(b));
++    return ps2_from_double(ps2_chop(ps2_to_double(a) * ps2_to_double(b)));
+ }
+ 
+ // A zero divisor gives +-max with the sign of fs xor ft.
+@@ -268,29 +282,25 @@ inline bool ps2_fall_normal(float a, float b, float r)
+     return lowest >= 0x02000000u;
+ }
+ 
+-// The same test on the result alone. An exponent-255 operand always leaves exponent 255 in the host result
+-// of an addition, subtraction or multiplication (Inf or NaN), so this finds those operands as well.
+-inline bool ps2_fnormal(float r)
+-{
+-    return (std::bit_cast<uint32_t>(r) * 2u + 0x01000000u) >= 0x02000000u;
+-}
+-
+ inline float ps2_fadd(float a, float b)
+ {
+-    const float r = a + b;
+-    return ps2_fnormal(r) ? r : ps2_fadd_slow(a, b);
++    const int32_t diff = static_cast<int32_t>((std::bit_cast<uint32_t>(a) >> 23) & 0xFFu) -
++                         static_cast<int32_t>((std::bit_cast<uint32_t>(b) >> 23) & 0xFFu);
++    a = ps2_fguard(a, -diff);
++    b = ps2_fguard(b, diff);
++    const double d = static_cast<double>(a) + static_cast<double>(b);
++    return ps2_dnormal(d) ? static_cast<float>(ps2_chop(d)) : ps2_fadd_slow(a, b);
+ }
+ 
+ inline float ps2_fsub(float a, float b)
+ {
+-    const float r = a - b;
+-    return ps2_fnormal(r) ? r : ps2_fsub_slow(a, b);
++    return ps2_fadd(a, -b);
+ }
+ 
+ inline float ps2_fmul(float a, float b)
+ {
+-    const float r = a * b;
+-    return ps2_fnormal(r) ? r : ps2_fmul_slow(a, b);
++    const double d = static_cast<double>(a) * static_cast<double>(b);
++    return ps2_dnormal(d) ? static_cast<float>(ps2_chop(d)) : ps2_fmul_slow(a, b);
+ }
+ 
+ inline float ps2_fdiv(float a, float b)
+@@ -311,6 +321,11 @@ inline float ps2_frsqrt(float a, float b)
+     return ps2_fall_normal(a, b, r) ? r : ps2_frsqrt_slow(a, b);
+ }
+ 
++inline float ps2_cvt_s(int32_t a)
++{
++    return static_cast<float>(ps2_chop(static_cast<double>(a)));
++}
++
+ inline int32_t ps2_cvt_w(float a)
+ {
+     const uint32_t bits = std::bit_cast<uint32_t>(a);
+@@ -338,7 +353,7 @@ enum class Ps2VecOp
+     Mul
+ };
+ 
+-// Lane by lane through the scalar helpers; only reached when a result lane has exponent 255.
++// Lane by lane; only reached when a result lane has exponent 255.
+ PS2_FLOAT_NOINLINE inline __m128 ps2_vslow(__m128 a, __m128 b, Ps2VecOp op)
+ {
+     alignas(16) float la[4], lb[4], lr[4];
+@@ -346,47 +361,72 @@ PS2_FLOAT_NOINLINE inline __m128 ps2_vslow(__m128 a, __m128 b, Ps2VecOp op)
+     _mm_store_ps(lb, b);
+     for (int i = 0; i < 4; ++i)
+     {
++        const double x = ps2_to_double(la[i]);
++        const double y = ps2_to_double(lb[i]);
+         switch (op)
+         {
+         case Ps2VecOp::Add:
+-            lr[i] = ps2_fadd_slow(la[i], lb[i]);
++            lr[i] = ps2_from_double(ps2_dadd_chop(x, y));
+             break;
+         case Ps2VecOp::Sub:
+-            lr[i] = ps2_fsub_slow(la[i], lb[i]);
++            lr[i] = ps2_from_double(ps2_dadd_chop(x, -y));
+             break;
+         default:
+-            lr[i] = ps2_fmul_slow(la[i], lb[i]);
++            lr[i] = ps2_from_double(ps2_chop(x * y));
+             break;
+         }
+     }
+     return _mm_load_ps(lr);
+ }
+ 
+-// r is the host result of a op b. As in ps2_fnormal, testing r alone finds every lane that needs the double
+-// path. Results with exponent 0 are flushed to +-0.
++// Drops the bits below the float mantissa and flushes results under 2^-126 to +-0.
++inline __m128 ps2_vchop(__m256d d)
++{
++    const __m256d sign = _mm256_and_pd(d, _mm256_set1_pd(-0.0));
++    const __m256d magnitude = _mm256_andnot_pd(_mm256_set1_pd(-0.0), d);
++    const __m256d chopped = _mm256_and_pd(d, _mm256_castsi256_pd(_mm256_set1_epi64x(~0x1FFFFFFFll)));
++    const __m256d tiny = _mm256_cmp_pd(magnitude, _mm256_set1_pd(0x1p-126), _CMP_LT_OQ);
++    return _mm256_cvtpd_ps(_mm256_blendv_pd(chopped, sign, tiny));
++}
++
+ inline __m128 ps2_vfinish(__m128 a, __m128 b, __m128 r, Ps2VecOp op)
+ {
+     const __m128i expMask = _mm_set1_epi32(0x7F800000);
+     const __m128i rexp = _mm_and_si128(_mm_castps_si128(r), expMask);
+     if (_mm_movemask_epi8(_mm_cmpeq_epi32(rexp, expMask)) != 0)
+         return ps2_vslow(a, b, op);
+-    const __m128i flush = _mm_and_si128(_mm_cmpeq_epi32(rexp, _mm_setzero_si128()), _mm_set1_epi32(0x7FFFFFFF));
+-    return _mm_castsi128_ps(_mm_andnot_si128(flush, _mm_castps_si128(r)));
++    return r;
++}
++
++inline __m128 ps2_vaddsub(__m128 a, __m128 b, Ps2VecOp op)
++{
++    const __m256d x = _mm256_cvtps_pd(a);
++    __m256d y = _mm256_cvtps_pd(b);
++    if (op == Ps2VecOp::Sub)
++        y = _mm256_xor_pd(y, _mm256_set1_pd(-0.0));
++    const __m256d d = _mm256_add_pd(x, y);
++    const __m256d yy = _mm256_sub_pd(d, x);
++    const __m256d err = _mm256_add_pd(_mm256_sub_pd(x, _mm256_sub_pd(d, yy)), _mm256_sub_pd(y, yy));
++    const __m256d inexact = _mm256_cmp_pd(err, _mm256_setzero_pd(), _CMP_NEQ_OQ);
++    const __m256d below = _mm256_and_pd(_mm256_xor_pd(err, d), inexact);
++    const __m256i step = _mm256_srli_epi64(_mm256_castpd_si256(below), 63);
++    const __m256d exact = _mm256_castsi256_pd(_mm256_sub_epi64(_mm256_castpd_si256(d), step));
++    return ps2_vfinish(a, b, ps2_vchop(exact), op);
+ }
+ 
+ inline __m128 ps2_vadd(__m128 a, __m128 b)
+ {
+-    return ps2_vfinish(a, b, _mm_add_ps(a, b), Ps2VecOp::Add);
++    return ps2_vaddsub(a, b, Ps2VecOp::Add);
+ }
+ 
+ inline __m128 ps2_vsub(__m128 a, __m128 b)
+ {
+-    return ps2_vfinish(a, b, _mm_sub_ps(a, b), Ps2VecOp::Sub);
++    return ps2_vaddsub(a, b, Ps2VecOp::Sub);
+ }
+ 
+ inline __m128 ps2_vmul(__m128 a, __m128 b)
+ {
+-    return ps2_vfinish(a, b, _mm_mul_ps(a, b), Ps2VecOp::Mul);
++    return ps2_vfinish(a, b, ps2_vchop(_mm256_mul_pd(_mm256_cvtps_pd(a), _mm256_cvtps_pd(b))), Ps2VecOp::Mul);
+ }
+ 
+ // PS2 VU (Vector Unit) operations
+@@ -871,7 +911,7 @@ inline __m128i ps2_u64_to_epi64_pair(uint64_t value)
+ #define FPU_TRUNC_W_S(a) ((int32_t)(float)(a))
+ #define FPU_CEIL_W_S(a) ((int32_t)ceilf((float)(a)))
+ #define FPU_FLOOR_W_S(a) ((int32_t)floorf((float)(a)))
+-#define FPU_CVT_S_W(a) ((float)(int32_t)(a))
++#define FPU_CVT_S_W(a) ps2_cvt_s((int32_t)(a))
+ #define FPU_CVT_S_L(a) ((float)(int64_t)(a))
+ #define FPU_CVT_W_S(a) ps2_cvt_w((float)(a))
+ #define FPU_MAX_S(a, b) ps2_fmax((float)(a), (float)(b))
+-- 
+2.56.1
+

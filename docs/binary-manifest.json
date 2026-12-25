@@ -1,0 +1,62 @@
+{
+  "serial": "SLUS-21067",
+  "elf_crc32": "0xA6702034",
+  "files": {
+    "iso": {
+      "size": 1333329920,
+      "sha256": "bbe7ded9ce352e4ccb83a2a2c62f7518792dda069382cd852b3656959016b0cb"
+    },
+    "game/SLUS_210.67": {
+      "size": 4453128,
+      "sha256": "590f453c7e39faeec8a2e46352b2655a18d1eb6e12fe693fe75583efcd15dacd"
+    },
+    "game/SYSTEM.CNF": {
+      "size": 57,
+      "sha256": "9f2b3bdb2381f768bb54d30937012e5bbe0e19eb5a93e043196bac3eeeb5af96"
+    },
+    "game/IOP/CDVDSTM.IRX": {
+      "size": 24721,
+      "sha256": "39a38b90283da2fd2e6ab15339ff9a177fca31360f60a7c8182a6ebc69e2eee2"
+    },
+    "game/IOP/IOPHOOEY.IRX": {
+      "size": 81904,
+      "sha256": "5c204b3139d295c0a36507e3585c7cdbe31941a1649c3fa803dce857a3a84531"
+    },
+    "game/IOP/IOPRP280.IMG": {
+      "size": 269889,
+      "sha256": "58e8ddcf97b494600bac8df81397a0b51f6dea1eacfc242d56fe2cfdc8339916"
+    },
+    "game/IOP/LIBSD.IRX": {
+      "size": 28605,
+      "sha256": "57cbd80b7c2f966985e14ca18c03e849e3b3eb1216f06a6f4c1e6ca85084ea37"
+    },
+    "game/IOP/MCMAN.IRX": {
+      "size": 95877,
+      "sha256": "cdb1dfd12cb71f60d4834eb888dbbffeb6f6382e3bdffc1a50122034f7969b6b"
+    },
+    "game/IOP/MCSERV.IRX": {
+      "size": 7417,
+      "sha256": "42790c4999c9deb17bb0fe2ceb155d3b141adf059c3055e11039070be2a8a7a6"
+    },
+    "game/IOP/MTAPMAN.IRX": {
+      "size": 11013,
+      "sha256": "4746f998945d04479802c17205e31b364aafff40ee18386c78c4a0919a89fb97"
+    },
+    "game/IOP/PADMAN.IRX": {
+      "size": 43813,
+      "sha256": "c11d3fffbca7f99f571299eddbbea3a77fa2d0614dbb22ee8f5a4f9a1c22d67f"
+    },
+    "game/IOP/SDRDRV.IRX": {
+      "size": 8065,
+      "sha256": "37b615869fed71ec90760543d83170dc7b7608142a4117d665a0cfbe78c3cc52"
+    },
+    "game/IOP/SIO2MAN.IRX": {
+      "size": 6641,
+      "sha256": "0facd5a832d3114c3477ded714f8766d443705a1440deeb84c59927cf0b6968e"
+    },
+    "game/IOP/SPUCODEC.IRX": {
+      "size": 4289,
+      "sha256": "4ad097413c2b9588d5a51d13a3a49cd3203bb170ffe84705ba7c582fd81b8860"
+    }
+  }
+}

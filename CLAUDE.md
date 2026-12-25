@@ -8,6 +8,8 @@ Recompilação estática de **Digimon Rumble Arena 2** (PS2 NTSC-U, `SLUS-21067`
 
 Estado atual: o autoload termina e a abertura chega ao título. O patch 0013 corrige a perda de checkpoints recursivos; `lua/menu` agora compila e cria cinco opções, confirmadas na RAM e no vetor C++. O menu inicial foi renderizado e a seta direita mudou a seleção de 1 para 2. Restam defeitos visuais nas transições do carrossel; a entrada em partida não foi testada. Antes de retomar, leia `progression/2026-11-07-checkpoint-recursivo-corrigido.md`. Base: PS2Recomp (ran-j).
 
+@AGENTS.md
+
 ## Regra: pesquisar na internet ao encontrar problemas
 
 **Sempre que surgir um problema, dúvida de hardware ou comportamento inesperado, faça uma busca na internet antes de tentar resolver por conta própria.** O PS2 é um hardware muito documentado. Quase sempre alguém já resolveu o mesmo problema:
@@ -98,6 +100,10 @@ Detalhes do export: o `ExportPS2Functions.java` (de `ran-j/PS2Recomp`) fica em `
 - Seções `.text.*` nomeadas (`collision`, `aiNodegraph`, `renderMeshInstances`, `syncSkeleton`…) e microcódigo VU1 em `.vutext` e em 8 overlays `.DVP.overlay*`.
 - O plugin cria espelhos da RAM em `0x20000000` e `0x30100000`, por isso as strings aparecem 3x. Use só `0x001xxxxx` a `0x005xxxxx`.
 - IOP: `IOPRP280.IMG` (SDK 2.8) e um módulo custom, `IOPHOOEY.IRX`.
+
+## Verificação
+
+`make check` antes de commitar; `make oracle` compara com o PCSX2. O CI é local: `make hooks` instala o `pre-push`, que roda `make ci`. Ver `docs/verificacao.md`.
 
 ## Diário de progresso
 

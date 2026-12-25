@@ -66,6 +66,7 @@ FILEMAP.TXT
 /build/
 /out/
 .cache/
+/local.mk
 compile_commands.json
 *.o
 *.a

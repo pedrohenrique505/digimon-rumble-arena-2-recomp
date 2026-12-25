@@ -23,3 +23,6 @@ DRA2_ISO='/caminho/para/disco.iso' DRA2_GS_BACKEND=gpu-present \
 O replay não verifica automaticamente a tela ou a seleção e não é um teste de
 correção visual. A imagem do carrossel enviado pelo usuário mostra artefatos;
 reproduzir a sequência não os corrige.
+
+`oraculo-titulo.txt` é o roteiro do `make oracle PAD=...`: cada linha tem o número
+do quadro e a máscara de botões em hexadecimal, ativa em um.

@@ -1,0 +1,61 @@
+From c75e29b2f4a406bec1f152eebad6935c2d52e5af Mon Sep 17 00:00:00 2001
+From: dra2 <dra2@localhost>
+Date: Fri, 25 Dec 2026 15:43:03 -0300
+Subject: [PATCH 41/41] MFC0 Count goes through a replaceable hook
+
+---
+ ps2xRecomp/src/lib/cop0_translator.cpp | 2 +-
+ ps2xRuntime/include/ps2_runtime.h      | 5 +++++
+ ps2xRuntime/src/lib/ps2_runtime.cpp    | 7 +++++++
+ 3 files changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/ps2xRecomp/src/lib/cop0_translator.cpp b/ps2xRecomp/src/lib/cop0_translator.cpp
+index 1823a39..801a388 100644
+--- a/ps2xRecomp/src/lib/cop0_translator.cpp
++++ b/ps2xRecomp/src/lib/cop0_translator.cpp
+@@ -44,7 +44,7 @@ namespace ps2recomp
+             case COP0_REG_BADVADDR:
+                 return fmt::format("SET_GPR_S32(ctx, {}, (int32_t)ctx->cop0_badvaddr);", rt);
+             case COP0_REG_COUNT:
+-                return fmt::format("SET_GPR_S32(ctx, {}, (int32_t)ctx->cop0_count);", rt);
++                return fmt::format("SET_GPR_S32(ctx, {}, (int32_t)ps2ReadCount(rdram, ctx));", rt);
+             case COP0_REG_ENTRYHI:
+                 return fmt::format("SET_GPR_S32(ctx, {}, (int32_t)ctx->cop0_entryhi);", rt);
+             case COP0_REG_COMPARE:
+diff --git a/ps2xRuntime/include/ps2_runtime.h b/ps2xRuntime/include/ps2_runtime.h
+index 4b9242c..5df089b 100644
+--- a/ps2xRuntime/include/ps2_runtime.h
++++ b/ps2xRuntime/include/ps2_runtime.h
+@@ -269,6 +269,11 @@ inline void ps2TraceGuestRangeWrite(uint8_t *rdram,
+     // TODO we dont need this anymore so on next release it will be deleted
+ }
+ 
++// Source of MFC0 Count. A game override can install a hook to replay recorded values.
++using Ps2CountHook = uint32_t (*)(uint8_t *rdram, R5900Context *ctx);
++extern Ps2CountHook g_ps2CountHook;
++uint32_t ps2ReadCount(uint8_t *rdram, R5900Context *ctx);
++
+ class PS2Runtime
+ {
+ public:
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index 80b65f1..795ea49 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -1058,6 +1058,13 @@ void PS2Runtime::setIoPaths(const IoPaths &paths)
+     runtimeIoPaths() = normalized;
+ }
+ 
++Ps2CountHook g_ps2CountHook = nullptr;
++
++uint32_t ps2ReadCount(uint8_t *rdram, R5900Context *ctx)
++{
++    return g_ps2CountHook ? g_ps2CountHook(rdram, ctx) : ctx->cop0_count;
++}
++
+ void PS2Runtime::configureIoPathsFromElf(const std::string &elfPath)
+ {
+     IoPaths paths = runtimeIoPaths();
+-- 
+2.56.1
+

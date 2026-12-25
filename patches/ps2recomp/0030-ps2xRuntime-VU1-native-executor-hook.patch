@@ -1,7 +1,7 @@
-diff --git 1ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp 2/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+diff --git a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp b/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
 index 2661dc3..a77937e 100644
---- 1ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
-+++ 2/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+--- a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
++++ b/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
 @@ -22,6 +22,19 @@
  #include <limits>
  #include <ps2_log.h>

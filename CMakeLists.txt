@@ -33,6 +33,10 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64" AND NOT MSVC)
     add_compile_options(-march=x86-64-v3)
 endif()
 
+if(NOT MSVC)
+    add_compile_options(-fno-strict-aliasing -ffp-contract=off -fno-fast-math)
+endif()
+
 # Runtime e IOP do upstream. EXCLUDE_FROM_ALL: o ps2EntryRunner do upstream não é usado.
 # Desliga logs agressivos por padrão: PS2_FUNCTION_LOG_TRACKER faz flush() em disco
 # a cada entrada/saída de função MIPS (~4 MB/s e ~25% do tempo de quadro).
