@@ -56,6 +56,38 @@
       ]
     },
     {
+      "name": "last_count",
+      "address": "0x5398d8",
+      "size": 4,
+      "gp_offset": "0x13e8",
+      "evidence": [
+        {
+          "pc": "0x3a25bc",
+          "word": "0xaf8313e8"
+        },
+        {
+          "pc": "0x3e6a14",
+          "word": "0xaf8313e8"
+        }
+      ]
+    },
+    {
+      "name": "read_done_tail",
+      "address": "0x539990",
+      "size": 4,
+      "gp_offset": "0x14a0",
+      "evidence": [
+        {
+          "pc": "0x3ea1b4",
+          "word": "0x8f8314a0"
+        },
+        {
+          "pc": "0x3ea1d8",
+          "word": "0xaf8414a0"
+        }
+      ]
+    },
+    {
       "name": "word_53892c",
       "address": "0x53892c",
       "size": 4,
@@ -77,6 +109,230 @@
       "name": "frame",
       "entry": "0x3a2460",
       "end": "0x3a2948"
+    }
+  ],
+  "excluded": [
+    {
+      "start": "0x4d8bb4",
+      "end": "0x4d8bb8",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4d8c58",
+      "end": "0x4d8c98",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4d9e40",
+      "end": "0x4d9e50",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4da280",
+      "end": "0x4da284",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4da6c0",
+      "end": "0x4da6d0",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4da7c4",
+      "end": "0x4da7e8",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4da828",
+      "end": "0x4da82c",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x4dc5d0",
+      "end": "0x4dc5e4",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x4dc668",
+      "end": "0x4dc6b0",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x4dd620",
+      "end": "0x4dd624",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x4dd9c0",
+      "end": "0x4dd9c4",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x53873c",
+      "end": "0x538740",
+      "reason": "ID de semáforo, gravado em 0x3930ac"
+    },
+    {
+      "start": "0x53a4f8",
+      "end": "0x53a4fc",
+      "reason": "ID de thread, gravado em 0x3e9594"
+    },
+    {
+      "start": "0x542e10",
+      "end": "0x542e38",
+      "reason": "cliente de RPC: IDs e ponteiros do kernel"
+    },
+    {
+      "start": "0x564d98",
+      "end": "0x564dc0",
+      "reason": "cliente de RPC: IDs e ponteiros do kernel"
+    },
+    {
+      "start": "0x564ec0",
+      "end": "0x564ed4",
+      "reason": "fila de RPC (sceSifSetRpcQueue em 0x3e9590)"
+    },
+    {
+      "start": "0x564f00",
+      "end": "0x564f40",
+      "reason": "buffer de recepção do RPC do disco, copiado por 0x3ea170"
+    },
+    {
+      "start": "0x564f40",
+      "end": "0x564f84",
+      "reason": "servidor de RPC (sceSifRegisterRpc em 0x3e95bc)"
+    },
+    {
+      "start": "0x565dc0",
+      "end": "0x565de8",
+      "reason": "cliente de RPC: IDs e ponteiros do kernel"
+    },
+    {
+      "start": "0x565f00",
+      "end": "0x566000",
+      "reason": "buffer de DMA da libpad, controle 0"
+    },
+    {
+      "start": "0x566140",
+      "end": "0x566240",
+      "reason": "buffer de DMA da libpad, controle 1"
+    },
+    {
+      "start": "0x566380",
+      "end": "0x566480",
+      "reason": "buffer de DMA da libpad, controle 2"
+    },
+    {
+      "start": "0x5665c0",
+      "end": "0x5666c0",
+      "reason": "buffer de DMA da libpad, controle 3"
+    },
+    {
+      "start": "0x566800",
+      "end": "0x566900",
+      "reason": "buffer de DMA da libpad, controle 4"
+    },
+    {
+      "start": "0x566a40",
+      "end": "0x566b40",
+      "reason": "buffer de DMA da libpad, controle 5"
+    },
+    {
+      "start": "0x566c80",
+      "end": "0x566d80",
+      "reason": "buffer de DMA da libpad, controle 6"
+    },
+    {
+      "start": "0x566ec0",
+      "end": "0x566fc0",
+      "reason": "buffer de DMA da libpad, controle 7"
+    },
+    {
+      "start": "0x567640",
+      "end": "0x5678c0",
+      "reason": "descritores e IDs das bibliotecas Sony de DMA, CD e memory card (código 0x3f0e0c a 0x3f2b10), trocadas por HLE"
+    },
+    {
+      "start": "0x568f00",
+      "end": "0x569290",
+      "reason": "libpad e libmtap (código 0x3f2c78 em diante), trocadas por HLE"
+    },
+    {
+      "start": "0x569600",
+      "end": "0x569800",
+      "reason": "libpad e libmtap (código 0x3f2c78 em diante), trocadas por HLE"
+    },
+    {
+      "start": "0x5698f0",
+      "end": "0x5698f4",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x569920",
+      "end": "0x569924",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x569d40",
+      "end": "0x569d50",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x569e50",
+      "end": "0x569ec0",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56a180",
+      "end": "0x56a500",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56ac80",
+      "end": "0x56acb0",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56b480",
+      "end": "0x56b4a8",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56bc80",
+      "end": "0x56bd30",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56c940",
+      "end": "0x56c994",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56cdc0",
+      "end": "0x56cdd4",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56d200",
+      "end": "0x56d204",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    },
+    {
+      "start": "0x56d400",
+      "end": "0x56d940",
+      "reason": "estado do kernel e do SIF RPC (código 0x40708c a 0x40e668), trocado por HLE"
+    }
+  ],
+  "settling": [
+    {
+      "page": "0x565580",
+      "until_frame": 90,
+      "reason": "negociação inicial dos controles (0x3edc00): 71 quadros no PCSX2, imediata no HLE"
+    },
+    {
+      "page": "0x566580",
+      "until_frame": 90,
+      "reason": "negociação inicial dos controles (0x3edc00): 71 quadros no PCSX2, imediata no HLE"
     }
   ]
 }

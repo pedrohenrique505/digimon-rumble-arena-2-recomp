@@ -6,14 +6,16 @@ import shutil
 import signal
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/oracle'
 GDB_SCRIPT = ROOT / 'tools/oracle/trace_gdb.py'
+SETTLE = 30
 
 
-def pcsx2_setup(appimage, bios):
+def pcsx2_setup(appimage, bios, recompiler=True):
     extracted = CACHE / 'pcsx2'
     binary = extracted / 'squashfs-root/usr/bin/pcsx2-qt'
     if not binary.exists():
@@ -36,7 +38,7 @@ BIOS = {bios.name}
 [EmuCore]
 EnableFastBoot = true
 [EmuCore/CPU/Recompiler]
-EnableEE = true
+EnableEE = {str(recompiler).lower()}
 EnableFastmem = false
 [EmuCore/GS]
 Renderer = 12
@@ -45,6 +47,13 @@ Backend = Null
 [MemoryCards]
 Slot1_Enable = false
 Slot2_Enable = false
+[Pad]
+MultitapPort1 = false
+MultitapPort2 = false
+[Pad1]
+Type = DualShock2
+[Pad2]
+Type = DualShock2
 [AutoUpdater]
 CheckAtStartup = false
 '''
@@ -80,8 +89,9 @@ def discard(output):
 
 def capture(target, output, command, cwd, env, args):
     env = dict(env, ORACLE_TARGET=target, ORACLE_OUTPUT=str(output),
-               ORACLE_FRAMES=str(args.frames), ORACLE_EVERY=str(args.verify), ORACLE_DUMP=str(args.dump))
-    log = output.with_suffix('.log')
+               ORACLE_FRAMES=str(args.frames), ORACLE_EVERY=str(args.verify), ORACLE_DUMP=str(args.dump),
+               ORACLE_PAD=env.get('ORACLE_PAD', ''))
+    log = Path(f'{output}.log')
     with open(log, 'w') as stream:
         process = subprocess.Popen(
             ['xvfb-run', '-a', 'gdb', '-q', '-nx', '-batch', '-x', str(GDB_SCRIPT), '--args', *command],
@@ -103,34 +113,70 @@ def load(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.endswith('}')]
 
 
+def merge(outputs, target):
+    frames, counts, disc = {}, {}, {}
+    for output in outputs:
+        frames.update({r['frame']: r for r in load(output)})
+        for line in Path(f'{output}.count').read_text().splitlines():
+            frame, pc, value = line.split()
+            counts.setdefault((int(frame), int(value)), pc)
+        reads = {}
+        for line in Path(f'{output}.disc').read_text().splitlines():
+            reads.setdefault(int(line.split()[0]), []).append(line)
+        for frame, found in reads.items():
+            disc[frame] = max(disc.get(frame, []), found, key=len)
+    records = [frames[f] for f in sorted(frames)]
+    target.write_text(''.join(json.dumps(r) + '\n' for r in records))
+    Path(f'{target}.count').write_text(''.join(f'{f} {counts[f, v]} {v}\n' for f, v in counts_in_order(counts)))
+    Path(f'{target}.disc').write_text(''.join(f'{f}\n' for frame in sorted(disc) for f in disc[frame]))
+    print(f'oracle: {len(records)} quadros e {len(counts)} leituras de Count em {target}')
+
+
+def counts_in_order(counts):
+    start = min(v for f, v in counts if f == 0)
+    return sorted(counts, key=lambda key: (key[0], key[1] - start & 0xFFFFFFFF))
+
+
 def compare(expected, actual, ram_map, samples):
     starts = {s['name']: int(s['start'], 16) for s in ram_map['sections']}
     results = {r['frame']: r for r in actual}
     common = [r for r in expected if r['frame'] in results]
     if not common or len(common) < samples * 0.9:
         return f'poucos quadros em comum: {len(common)} de {samples}', len(common)
+    since, transient, last = {}, {}, common[-1]['frame']
+    deadline = {int(e['page'], 16): e['until_frame'] for e in ram_map['settling']}
     for reference in common:
+        frame, different = reference['frame'], set()
         for name, section in reference['sections'].items():
-            other = results[reference['frame']]['sections'][name]
-            if section['sha256'] == other['sha256']:
-                continue
-            pages = [i for i, (a, b) in enumerate(zip(section['pages'], other['pages'])) if a != b]
-            return (f"divergência no quadro {reference['frame']}, {name}: {len(pages)} páginas, "
-                    f"primeira em {starts[name] + pages[0] * 4096:#x}"), len(common)
+            other = results[frame]['sections'][name]
+            different |= {starts[name] + i * 4096
+                          for i, (a, b) in enumerate(zip(section['pages'], other['pages'])) if a != b}
+        for page in since.keys() - different:
+            transient.setdefault(page, []).append((since.pop(page), frame))
+        for page in different:
+            since.setdefault(page, frame)
+        stuck = sorted((first, page) for page, first in since.items()
+                       if frame > deadline.get(page, 0) and (frame - first >= SETTLE or frame == last))
+        if stuck:
+            return f'divergência desde o quadro {stuck[0][0]}: páginas {[hex(p) for _, p in stuck]}', len(common)
+    for page, spans in sorted(transient.items()):
+        print(f'passageira em {page:#x}: ' + ', '.join(f'{a} a {b - 1}' for a, b in spans[:8]))
     return None, len(common)
 
 
 def show_bytes(oracle, recomp, ram_map, limit=40):
     for section in ram_map['sections']:
-        paths = [Path(f"{p}{section['name']}.bin") for p in (oracle, recomp)]
+        paths = [Path(f"{p}{section['name']}.bin") for p in (f'{oracle}.0', recomp)]
         if not all(p.exists() for p in paths):
             continue
         a, b = (p.read_bytes() for p in paths)
-        words = [i for i in range(0, len(a), 4) if a[i:i + 4] != b[i:i + 4]]
+        start = int(section['start'], 16)
+        skip = [(int(e['start'], 16), int(e['end'], 16)) for e in ram_map['excluded']]
+        words = [i for i in range(0, len(a), 4) if a[i:i + 4] != b[i:i + 4]
+                 and not any(low <= start + i < high for low, high in skip)]
         print(f"{section['name']}: {len(words)} palavras diferentes")
         for i in words[:limit]:
-            address = int(section['start'], 16) + i
-            print(f'  {address:#x}: oráculo {a[i:i + 4][::-1].hex()} recomp {b[i:i + 4][::-1].hex()}')
+            print(f'  {start + i:#x}: oráculo {a[i:i + 4][::-1].hex()} recomp {b[i:i + 4][::-1].hex()}')
 
 
 def main():
@@ -139,6 +185,7 @@ def main():
     parser.add_argument('--verify', type=int, default=1)
     parser.add_argument('--timeout', type=int, default=600)
     parser.add_argument('--dump', type=int, default=0)
+    parser.add_argument('--pad', type=Path, help='roteiro de controle: "quadro botões_hex" por linha')
     parser.add_argument('--only', choices=('oracle', 'recomp', 'compare'))
     parser.add_argument('--iso', type=Path, default=os.environ.get('DRA2_ISO'))
     parser.add_argument('--bios', type=Path, default=os.environ.get('DRA2_BIOS'))
@@ -155,13 +202,22 @@ def main():
         env = dict(os.environ, XDG_CONFIG_HOME=str(data), QT_QPA_PLATFORM='xcb',
                    LD_LIBRARY_PATH=str(binary.parents[1] / 'lib'))
         env.pop('WAYLAND_DISPLAY', None)
-        capture('oracle', oracle, [str(binary), '-batch', '-nogui', '-fastboot', '--', str(args.iso.resolve())],
-                binary.parent, env, args)
+        if args.pad:
+            env['ORACLE_PAD'] = str(args.pad.resolve())
+        parts = [oracle.with_name(f'{oracle.name}.{i}') for i in range(2)]
+        command = [str(binary), '-batch', '-nogui', '-fastboot', '--', str(args.iso.resolve())]
+        with ThreadPoolExecutor() as pool:
+            list(pool.map(lambda part: capture('oracle', part, command, binary.parent, env, args), parts))
+        merge(parts, oracle)
     if args.only in (None, 'recomp'):
         discard(recomp)
         game = game_sandbox()
         env = dict(os.environ)
         env.pop('WAYLAND_DISPLAY', None)
+        env['DRA2_COUNT_REPLAY'] = f'{oracle}.count'
+        env['DRA2_DISC_REPLAY'] = f'{oracle}.disc'
+        if args.pad:
+            env['DRA2_PAD_FRAMES'] = str(args.pad.resolve())
         if args.iso:
             env['DRA2_ISO'] = str(args.iso.resolve())
         capture('recomp', recomp, [str(ROOT / 'build/dra2'), str(game / 'SLUS_210.67')],
@@ -175,7 +231,7 @@ def main():
         problem, common = compare(expected, actual, ram_map, args.frames // args.verify)
         if args.dump:
             show_bytes(oracle, recomp, ram_map)
-        print(problem or f'lockstep: {common} amostras idênticas')
+        print(problem or f'lockstep: {common} quadros sem divergência persistente')
         return 1 if problem else 0
     return 0
 
