@@ -9,9 +9,10 @@
 
 ## Resultados
 
-- Inteiras: 96 instruções, 66.726 casos, nenhuma divergência.
+- Inteiras: 37 instruções em 96 codificações, 66.726 casos, nenhuma divergência.
 - FPU: 3.479 casos; restam 10 linhas de arredondamento e 1 de operando denormal, já documentadas no upstream.
 - PCSX2 contra PCSX2: duas capturas de 300 quadros idênticas.
+- Recompilado contra recompilado: duas capturas de 300 quadros idênticas.
 - Recompilado contra PCSX2: diverge no quadro 1.
 
 ## Causas no quadro 1

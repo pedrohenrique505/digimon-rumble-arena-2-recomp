@@ -3,7 +3,7 @@
 ## Comandos
 
 ```bash
-make check                                   # hashes, linter de desvio, testes de instrução
+make -j4 check                               # hashes, linter de desvio, testes de instrução
 DRA2_ISO=... DRA2_BIOS=... make oracle       # compara o recompilado com o PCSX2, quadro a quadro
 python3 tools/oracle/lockstep.py --frames 5 --dump 1   # palavras diferentes no quadro 1
 python3 tools/audit/check_no_drift.py --stamp          # depois de regenerar generated/
@@ -23,10 +23,18 @@ Requisitos: `tools/requirements.txt` em `.cache/venv` (`uv venv .cache/venv && V
 
 O PCSX2 não serve de oráculo para as seis primeiras operações de FPU: ele satura em `0x7f7fffff`, e o hardware vai até `0x7fffffff`.
 
+## Fora da cobertura
+
+- Inteiras: MMI, `mult`/`div` do pipeline 1, escrita de `mult` em `rd`, divisão por zero, loads, stores e desvios. O Unicorn não implementa as extensões do R5900.
+- FPU: comparações, conversão de inteiro e operações com acumulador (`adda`, `madd` etc.).
+- VU0 e VU1.
+
 ## Comparação por quadro
 
 `tools/oracle/trace_gdb.py` põe um watchpoint de hardware no contador de quadros (`0x538930`) e registra hashes das seções marcadas em `docs/ram-map.json`. No PCSX2 o fastmem fica desligado, para que as escritas passem pelo endereço de `EEmem`.
 
-O gdb às vezes perde um incremento. A comparação alinha as amostras pelo número do quadro e exige 90% em comum.
+O gdb às vezes perde um incremento. A comparação alinha as amostras pelo número do quadro e exige em comum 90% dos quadros pedidos.
+
+O recompilado roda em `.cache/oracle/game`, com links para `game/` e memory card vazio. Os saves em `game/mc0` não são tocados.
 
 Só RAM é comparada; registradores ficam de fora. Não há entrada de controle, então o trecho coberto é o boot.
