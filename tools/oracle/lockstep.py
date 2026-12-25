@@ -23,12 +23,14 @@ def pcsx2_setup(appimage, bios):
     shutil.rmtree(data, ignore_errors=True)
     config = data / 'PCSX2/inis'
     config.mkdir(parents=True)
+    (data / 'bios').mkdir()
+    shutil.copy(bios, data / 'bios' / bios.name)
     ini = f'''[UI]
 SettingsVersion = 1
 SetupWizardIncomplete = false
 ConfirmShutdown = false
 [Folders]
-Bios = {bios.parent}
+Bios = {data / 'bios'}
 [Filenames]
 BIOS = {bios.name}
 [EmuCore]
