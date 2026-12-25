@@ -122,13 +122,17 @@ int main() {
         ctx.r[5] = _mm_set_epi64x(0, static_cast<long long>(in[2]));
         std::memcpy(&ctx.f[12], &in[1], 4);
         std::memcpy(&ctx.f[13], &in[2], 4);
+        ctx.vu0_vf[1] = _mm_set1_ps(ctx.f[12]);
+        ctx.vu0_vf[2] = _mm_set1_ps(ctx.f[13]);
         table[in[0]](rdram, &ctx, nullptr);
         out[0] = static_cast<uint64_t>(_mm_cvtsi128_si64(ctx.r[2]));
         out[1] = ctx.lo;
         out[2] = ctx.hi;
         uint32_t bits;
         std::memcpy(&bits, &ctx.f[0], 4);
-        out[3] = bits;
+        uint32_t lane;
+        std::memcpy(&lane, &ctx.vu0_vf[3], 4);
+        out[3] = static_cast<uint64_t>(lane) << 32 | bits;
         std::fwrite(out, sizeof(out), 1, stdout);
     }
 }
