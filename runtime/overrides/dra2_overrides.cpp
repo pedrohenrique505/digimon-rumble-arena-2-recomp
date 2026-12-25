@@ -10,6 +10,7 @@
 // ainda apontar para a entrada da função, a retomada a executa de novo, em laço.
 
 #include "game_overrides.h"
+#include "dra2_replay.h"
 #ifdef DRA2_HAS_PARALLEL_GS
 #include "dra2_parallel_gs.h"
 #endif
@@ -328,6 +329,7 @@ namespace
         runtime.replaceFunction(0x0040B168u, sifBindRpcBlocking);
         runtime.replaceFunction(0x003F2CD0u, padPortOpenMultitap);
         runtime.replaceFunction(0x0040B338u, sifCallRpcTraced);
+        dra2_replay::installIfRequested(runtime);
         if (traceGs())
         {
             runtime.replaceFunction(0x00408280u, addIntcHandlerTraced);
