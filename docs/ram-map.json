@@ -1,0 +1,82 @@
+{
+  "gp": "0x5384f0",
+  "sections": [
+    {
+      "name": ".data",
+      "start": "0x429380",
+      "size": "0xb4914",
+      "lockstep": true
+    },
+    {
+      "name": ".rodata",
+      "start": "0x4ddd00",
+      "size": "0x3bb28",
+      "lockstep": false
+    },
+    {
+      "name": ".lit4",
+      "start": "0x530500",
+      "size": "0xf04",
+      "lockstep": false
+    },
+    {
+      "name": ".sdata",
+      "start": "0x531480",
+      "size": "0x86d4",
+      "lockstep": true
+    },
+    {
+      "name": ".sbss",
+      "start": "0x539b80",
+      "size": "0x9b0",
+      "lockstep": true
+    },
+    {
+      "name": ".bss",
+      "start": "0x53a580",
+      "size": "0x3ad64",
+      "lockstep": true
+    }
+  ],
+  "globals": [
+    {
+      "name": "frame_counter",
+      "address": "0x538930",
+      "size": 4,
+      "gp_offset": "0x440",
+      "evidence": [
+        {
+          "pc": "0x3a2878",
+          "word": "0x8f840440"
+        },
+        {
+          "pc": "0x3a289c",
+          "word": "0xaf840440"
+        }
+      ]
+    },
+    {
+      "name": "word_53892c",
+      "address": "0x53892c",
+      "size": 4,
+      "gp_offset": "0x43c",
+      "evidence": [
+        {
+          "pc": "0x3a2798",
+          "word": "0xaf84043c"
+        },
+        {
+          "pc": "0x3a4db0",
+          "word": "0xaf82043c"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "frame",
+      "entry": "0x3a2460",
+      "end": "0x3a2948"
+    }
+  ]
+}
