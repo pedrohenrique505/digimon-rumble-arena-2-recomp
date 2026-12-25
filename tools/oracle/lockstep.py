@@ -63,6 +63,21 @@ def kill_session(session):
             pass
 
 
+def game_sandbox():
+    sandbox = CACHE / 'game'
+    shutil.rmtree(sandbox, ignore_errors=True)
+    sandbox.mkdir(parents=True)
+    for entry in (ROOT / 'game').iterdir():
+        if entry.name not in ('mc0', 'mc1', 'imgui.ini'):
+            (sandbox / entry.name).symlink_to(entry)
+    return sandbox
+
+
+def discard(output):
+    for path in CACHE.glob(output.name + '*'):
+        path.unlink()
+
+
 def capture(target, output, command, cwd, env, args):
     env = dict(env, ORACLE_TARGET=target, ORACLE_OUTPUT=str(output),
                ORACLE_FRAMES=str(args.frames), ORACLE_EVERY=str(args.verify), ORACLE_DUMP=str(args.dump))
@@ -88,12 +103,12 @@ def load(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.endswith('}')]
 
 
-def compare(expected, actual, ram_map):
+def compare(expected, actual, ram_map, samples):
     starts = {s['name']: int(s['start'], 16) for s in ram_map['sections']}
     results = {r['frame']: r for r in actual}
     common = [r for r in expected if r['frame'] in results]
-    if len(common) < len(expected) * 0.9:
-        return f'poucos quadros em comum: {len(common)} de {len(expected)}', len(common)
+    if not common or len(common) < samples * 0.9:
+        return f'poucos quadros em comum: {len(common)} de {samples}', len(common)
     for reference in common:
         for name, section in reference['sections'].items():
             other = results[reference['frame']]['sections'][name]
@@ -136,29 +151,30 @@ def main():
         if not args.iso or not args.bios:
             parser.error('informe --iso e --bios (ou DRA2_ISO e DRA2_BIOS)')
         binary, data = pcsx2_setup(args.pcsx2, args.bios.resolve())
-        oracle.unlink(missing_ok=True)
+        discard(oracle)
         env = dict(os.environ, XDG_CONFIG_HOME=str(data), QT_QPA_PLATFORM='xcb',
                    LD_LIBRARY_PATH=str(binary.parents[1] / 'lib'))
         env.pop('WAYLAND_DISPLAY', None)
         capture('oracle', oracle, [str(binary), '-batch', '-nogui', '-fastboot', '--', str(args.iso.resolve())],
                 binary.parent, env, args)
     if args.only in (None, 'recomp'):
-        recomp.unlink(missing_ok=True)
-        shutil.rmtree(ROOT / 'game/mc0', ignore_errors=True)
+        discard(recomp)
+        game = game_sandbox()
         env = dict(os.environ)
         env.pop('WAYLAND_DISPLAY', None)
         if args.iso:
             env['DRA2_ISO'] = str(args.iso.resolve())
-        capture('recomp', recomp, [str(ROOT / 'build/dra2'), str(ROOT / 'game/SLUS_210.67')],
-                ROOT / 'game', env, args)
+        capture('recomp', recomp, [str(ROOT / 'build/dra2'), str(game / 'SLUS_210.67')],
+                game, env, args)
     if args.only in (None, 'compare'):
         expected, actual = load(oracle), load(recomp)
         if not expected:
             print('sem traço do oráculo', file=sys.stderr)
             return 2
-        problem, common = compare(expected, actual, json.loads((ROOT / 'docs/ram-map.json').read_text()))
+        ram_map = json.loads((ROOT / 'docs/ram-map.json').read_text())
+        problem, common = compare(expected, actual, ram_map, args.frames // args.verify)
         if args.dump:
-            show_bytes(oracle, recomp, json.loads((ROOT / 'docs/ram-map.json').read_text()))
+            show_bytes(oracle, recomp, ram_map)
         print(problem or f'lockstep: {common} amostras idênticas')
         return 1 if problem else 0
     return 0
