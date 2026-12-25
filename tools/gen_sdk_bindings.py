@@ -24,6 +24,8 @@ EXCLUDE = {
     "write",  # dra2_overrides.cpp: ttyWrite (DECI2 trava sem devkit)
     "sceTtyWrite", "sceTtyRead", "sceTtyInit", "sceTtyHandler",
     "sceDeci2Open", "sceDeci2ReqSend", "sceDeci2Poll", "sceDeci2ExRecv", "sceDeci2ExSend",
+    # O HLE usa a libc do host: outra sequência de rand e outro arredondamento.
+    "rand", "srand", "__ieee754_rem_pio2f", "__kernel_cosf", "__kernel_sinf",
 }
 
 stubs = tomllib.loads(SRC.read_text())["general"]["stubs"]

@@ -1,5 +1,5 @@
 // GERADO por tools/gen_sdk_bindings.py a partir do ps2_analyzer. Não edite à mão.
-// 98 bindings; excluídos: sceDeci2ExRecv, sceDeci2ExSend, sceDeci2Open, sceDeci2Poll, sceDeci2ReqSend, sceTtyHandler, sceTtyInit, sceTtyRead, sceTtyWrite, write
+// 94 bindings; excluídos: __ieee754_rem_pio2f, __kernel_cosf, __kernel_sinf, rand, sceDeci2ExRecv, sceDeci2ExSend, sceDeci2Open, sceDeci2Poll, sceDeci2ReqSend, sceTtyHandler, sceTtyInit, sceTtyRead, sceTtyWrite, write
 {0x003F0120u, "sceGsResetGraph"},
 {0x003F02C0u, "sceGsSyncV"},
 {0x003F0358u, "sceGsSetDefStoreImage"},
@@ -46,15 +46,11 @@
 {0x003F3858u, "scePadGetSlotMax"},
 {0x003F38C0u, "scePadGetModVersion"},
 {0x003F3D38u, "sceVpu0Reset"},
-{0x003F7198u, "__ieee754_rem_pio2f"},
-{0x003F76B0u, "__kernel_cosf"},
-{0x003F8158u, "__kernel_sinf"},
 {0x003F9860u, "exit"},
 {0x003FD7C8u, "memcmp"},
 {0x003FD85Cu, "memcpy"},
 {0x003FD90Cu, "memmove"},
 {0x003FDA10u, "memset"},
-{0x00400D38u, "rand"},
 {0x00401F18u, "strcasecmp"},
 {0x00402548u, "strrchr"},
 {0x00408BE8u, "read"},
