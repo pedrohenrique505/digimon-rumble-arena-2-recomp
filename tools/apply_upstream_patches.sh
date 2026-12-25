@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Aplica os patches de patches/ps2recomp/ no clone external/PS2Recomp.
+# Com --check, só confere se a série inteira está aplicada.
 # Idempotente: descobre pelo conteúdo do clone até qual patch da série ele já está e aplica o resto.
 # São correções genéricas do runtime/IOP que não dá para fazer por game override. São mantidas
 # por nós (não enviamos para o upstream).
@@ -27,6 +28,11 @@ done
 if [ "$applied" -lt 0 ]; then
   echo "erro: $UP não corresponde a nenhum ponto da série de patches (há alterações locais?)" >&2
   exit 1
+fi
+if [ "${1:-}" = --check ]; then
+  echo "patches: $applied de ${#PATCHES[@]} aplicados em $UP"
+  [ "$applied" -eq "${#PATCHES[@]}" ]
+  exit
 fi
 for i in "${!PATCHES[@]}"; do
   if [ "$i" -lt "$applied" ]; then
