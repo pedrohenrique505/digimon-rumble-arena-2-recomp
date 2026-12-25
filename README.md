@@ -21,6 +21,10 @@ Bugs encontrados no runtime/IOP do PS2Recomp são corrigidos por nós e mantidos
 
 Veja o [roadmap de implementação](NEXTSTEPS.md), o [estado funcional](progression/2026-11-07-checkpoint-recursivo-corrigido.md) e o [diário completo](progression/) para os detalhes.
 
+## Verificação
+
+`make check` confere os binários e testa as instruções contra oráculos independentes. `make oracle` compara o estado do jogo com o PCSX2 quadro a quadro e hoje diverge no quadro 1. Ver [docs/verificacao.md](docs/verificacao.md).
+
 ## Roadmap de FPS
 
 A prioridade é obter ganhos estruturais: avaliar um GS acelerado na GPU e

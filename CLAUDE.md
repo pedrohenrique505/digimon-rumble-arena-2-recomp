@@ -101,6 +101,10 @@ Detalhes do export: o `ExportPS2Functions.java` (de `ran-j/PS2Recomp`) fica em `
 - O plugin cria espelhos da RAM em `0x20000000` e `0x30100000`, por isso as strings aparecem 3x. Use só `0x001xxxxx` a `0x005xxxxx`.
 - IOP: `IOPRP280.IMG` (SDK 2.8) e um módulo custom, `IOPHOOEY.IRX`.
 
+## Verificação
+
+`make check` antes de commitar; `make oracle` compara com o PCSX2. Ver `docs/verificacao.md`.
+
 ## Diário de progresso
 
 `progression/AAAA-MM-DD-titulo.md`: uma entrada por sessão ou marco, com o que foi feito, as descobertas e os próximos passos. Atualize ao fim de cada etapa relevante.
