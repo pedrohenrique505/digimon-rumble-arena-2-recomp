@@ -103,7 +103,7 @@ Detalhes do export: o `ExportPS2Functions.java` (de `ran-j/PS2Recomp`) fica em `
 
 ## Verificação
 
-`make check` antes de commitar; `make oracle` compara com o PCSX2. Ver `docs/verificacao.md`.
+`make check` antes de commitar; `make oracle` compara com o PCSX2. O CI é local: `make hooks` instala o `pre-push`, que roda `make ci`. Ver `docs/verificacao.md`.
 
 ## Diário de progresso
 

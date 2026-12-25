@@ -23,7 +23,7 @@ Veja o [roadmap de implementação](NEXTSTEPS.md), o [estado funcional](progress
 
 ## Verificação
 
-`make check` confere os binários e testa as instruções contra oráculos independentes. `make oracle` compara o estado do jogo com o PCSX2 quadro a quadro e hoje diverge no quadro 1. Ver [docs/verificacao.md](docs/verificacao.md).
+`make check` confere os binários e testa as instruções contra oráculos independentes. `make oracle` compara o estado do jogo com o PCSX2 quadro a quadro (3.000 quadros da abertura sem divergência persistente). O CI é local: `make hooks`. Ver [docs/verificacao.md](docs/verificacao.md).
 
 ## Roadmap de FPS
 

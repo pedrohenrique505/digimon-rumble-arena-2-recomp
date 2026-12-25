@@ -10,21 +10,26 @@
 ## Resultados
 
 - Inteiras: 37 instruções em 96 codificações, 66.726 casos, nenhuma divergência.
-- FPU: 3.479 casos; restam 10 linhas de arredondamento e 1 de operando denormal, já documentadas no upstream.
+- FPU: 8.106 casos; restam 8 lacunas de 1 bit e 1 de operando denormal.
 - PCSX2 contra PCSX2: duas capturas de 300 quadros idênticas.
 - Recompilado contra recompilado: duas capturas de 300 quadros idênticas.
-- Recompilado contra PCSX2: diverge no quadro 1.
+- Recompilado contra PCSX2: 3.000 quadros sem controle, sem divergência persistente e com zero palavras diferentes no último quadro.
+- Com controle (Start no quadro 700): sem divergência persistente até o 709.
+- Desempenho no aviso de autoload (quadros 200 a 260, 4 medições por binário, Xvfb): 14,3 a 15,2 quadros/s antes e 14,6 a 15,1 depois. Partida não foi medida.
 
-## Causas no quadro 1
+## Causas encontradas pelo oráculo
 
-- Arredondamento: `0x544044` é `c3866666` no PCSX2 e `c3866667` no recompilado.
-- `argv`: falta `cdrom0:\SLUS_210.67;1` em `0x53a5c4`.
-- Objetos do kernel emulado em alto nível (ponteiros `8001xxxx`).
-- Outras diferenças em `.bss` ainda sem classificação (por exemplo, a partir de `0x5643f8`).
+- FPU (patch 0039): `add/sub/mul.s`, `cvt.s.w` e `vadd/vsub/vmul` truncam. O somador guarda 1 bit extra. Fonte: [iFPU.cpp do PCSX2](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/x86/iFPU.cpp).
+- VU0 (patch 0042): `vdiv/vsqrt/vrsqrt` também truncam. Sem teste próprio ainda.
+- `argv` (patch 0040): faltava `cdrom0:\SLUS_210.67;1`.
+- `rand`, `__ieee754_rem_pio2f`, `__kernel_sinf` e `__kernel_cosf` usavam a libc do host. Voltaram ao código do jogo.
+- `scePadInfoAct` (patch 0043) ignorava o 4º argumento, então o teste em `0x3ed390` nunca habilitava a vibração. `scePadSetActDirect` continua sem efeito: o controle ainda não vibra.
+- `Count` (patch 0041), fim das leituras de disco e controle dependem do tempo do hardware: agora são gravados no PCSX2 e reproduzidos.
+
+## CI local
+
+`make ci`, `make ci-full` e o hook `pre-push` (`make hooks`). Sem GitHub Actions.
 
 ## Próximos passos
 
-1. Truncamento na FPU. Ligar o modo de truncar na thread inteira (`MXCSR |= 0xE040`) foi testado nos vetores: resolve o caso denormal, mas cria 15 falhas em `add/sub/div/sqrt/rsqrt`. É preciso truncar só `add/sub/mul` no caminho rápido e manter as demais no modo atual, em `ps2_runtime_macros.h`.
-2. Passar `argv` no boot.
-3. Classificar o restante e excluir da comparação apenas o que for do kernel.
-4. Gravar entrada de controle nos dois lados para cobrir menu e partida.
+Meta de 10.000 quadros com menu e partida: issue #4. O primeiro bloqueio é o memory card, consultado logo após o Start.
